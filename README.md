@@ -19,13 +19,16 @@ It includes:
 
 ## Install
 
-With the Salesforce CLI, from a clone of this repository:
+**As an unmanaged package** (version 1.0): open the link for your org type while logged in, then choose who to install it for.
+
+- [**Install in production or a Developer Edition org**](https://login.salesforce.com/packaging/installPackage.apexp?p0=04tgL000000qG8j)
+- [**Install in a sandbox**](https://test.salesforce.com/packaging/installPackage.apexp?p0=04tgL000000qG8j)
+
+**Or with the Salesforce CLI**, from a clone of this repository:
 
 ```
 sf project deploy start --source-dir force-app --target-org YOUR_ORG_ALIAS --test-level RunSpecifiedTests --tests LVT_Tests
 ```
-
-Or, if an install link is published on this repository's Releases page, open it while logged in to your org.
 
 ### After installing
 
