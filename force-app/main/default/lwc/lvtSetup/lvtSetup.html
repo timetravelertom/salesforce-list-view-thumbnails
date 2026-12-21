@@ -1,0 +1,147 @@
+<template>
+    <div class="lvt-page">
+
+        <lightning-card title="List View Thumbnails Builder" icon-name="standard:photo">
+            <div class="slds-p-horizontal_medium">
+                <p>Show a photo of each record in list views, and let users choose or change it with an
+                   <b>Update Photo</b> button. Pick an object, then follow the steps. This page checks your
+                   work as you go; it never changes your org's setup itself.</p>
+            </div>
+        </lightning-card>
+
+        <!-- Object and options -->
+        <lightning-card title="1. Choose an object and thumbnail style">
+            <div class="slds-p-horizontal_medium lvt-options">
+                <lightning-combobox name="object" label="Object" placeholder="Select an object"
+                                    options={objectOptions} value={objectApiName}
+                                    onchange={handleObject}></lightning-combobox>
+                <lightning-input name="slot" label="Photo name (optional)" value={slot} max-length="19"
+                                 pattern="[A-Za-z][A-Za-z0-9]*" placeholder="e.g. Back"
+                                 message-when-pattern-mismatch="Start with a letter, then letters and numbers only."
+                                 field-level-help="Leave blank for the main photo. To give records more than one photo, set up each extra one with a short name like Back or Label."
+                                 onchange={handleSlotName}></lightning-input>
+                <lightning-radio-group name="size" label="Thumbnail size" options={sizeOptions}
+                                       value={size} type="button" onchange={handleSize}></lightning-radio-group>
+                <lightning-radio-group name="quality" label="Image" options={qualityOptions}
+                                       value={quality} type="button" onchange={handleQuality}></lightning-radio-group>
+            </div>
+            <p class="slds-p-horizontal_medium slds-m-top_x-small lvt-hint">{qualityHint}</p>
+        </lightning-card>
+
+        <template lwc:if={objectApiName}>
+            <!-- Status -->
+            <lightning-card title={statusTitle}>
+                <lightning-button slot="actions" label="Check again" icon-name="utility:refresh"
+                                  onclick={refreshStatus}></lightning-button>
+                <div class="slds-p-horizontal_medium">
+                    <template lwc:if={statusLoading}>
+                        <lightning-spinner alternative-text="Checking" size="small"></lightning-spinner>
+                    </template>
+                    <ul class="lvt-status">
+                        <template for:each={statusRows} for:item="row">
+                            <li key={row.key}>
+                                <lightning-icon icon-name={row.icon} size="x-small" alternative-text={row.iconText}
+                                                variant={row.variant}></lightning-icon>
+                                <span><b>{row.label}</b> {row.text}</span>
+                            </li>
+                        </template>
+                    </ul>
+                    <template lwc:if={existingSlotsText}>
+                        <p class="slds-m-top_x-small">{existingSlotsText}</p>
+                    </template>
+                    <p class="lvt-hint slds-m-top_x-small">The Update Photo button and page placement can't be checked
+                       automatically. Steps 4 and 5 below cover them. Links to Setup open in a new browser tab.</p>
+                </div>
+            </lightning-card>
+
+            <!-- Steps -->
+            <lightning-card title={step2Title}>
+                <div class="slds-p-horizontal_medium">
+                    <p>In <a href={fieldsUrl} target="_blank" rel="noopener"><b>Setup → Object Manager → {objectLabel} → Fields &amp; Relationships</b></a>, click <b>New</b>:</p>
+                    <dl class="lvt-specs">
+                        <dt>Data type</dt><dd><b>Text</b> (this must be exact)</dd>
+                        <dt>Field label</dt><dd>{photoFieldLabel}</dd>
+                        <dt>Length</dt><dd><b>18</b> (this must be exact)</dd>
+                        <dt>Field name</dt><dd><b><code>{photoFieldName}</code></b> (this must be exact; Salesforce adds <code>__c</code>)</dd>
+                        <dt>Field-level security</dt><dd>Visible to everyone who should see photos. Read-only for anyone who shouldn't change them.</dd>
+                        <dt>Page layouts</dt><dd>Leave it off the layouts. People change photos with the Update Photo button.</dd>
+                    </dl>
+                </div>
+            </lightning-card>
+
+            <lightning-card title={step3Title}>
+                <div class="slds-p-horizontal_medium">
+                    <p>Create another field in <a href={fieldsUrl} target="_blank" rel="noopener"><b>{objectLabel} → Fields &amp; Relationships</b></a>:</p>
+                    <dl class="lvt-specs">
+                        <dt>Data type</dt><dd>Formula, return type Text</dd>
+                        <dt>Field label</dt><dd>{thumbFieldLabel}</dd>
+                        <dt>Field name</dt><dd><b><code>{thumbFieldName}</code></b> (this must be exact for the status check above to find it)</dd>
+                        <dt>Formula</dt><dd>Paste this into the Advanced Formula tab:</dd>
+                    </dl>
+                    <div class="lvt-copy">
+                        <pre class="lvt-code" data-copy="formula" aria-label="Thumbnail formula">{formula}</pre>
+                        <lightning-button label={copyLabel} variant="brand" onclick={copyFormula}></lightning-button>
+                    </div>
+                    <p class="lvt-hint">To change the size or image style later, choose new options above, then paste
+                       the new formula into the same field.</p>
+                </div>
+            </lightning-card>
+
+            <lightning-card title="4. Create the Update Photo button">
+                <div class="slds-p-horizontal_medium">
+                    <p class="lvt-hint slds-m-bottom_x-small">One Update Photo button handles every photo field on the record.
+                       If {objectLabel} already has it, skip this step.</p>
+                    <p>In <a href={actionsUrl} target="_blank" rel="noopener"><b>Object Manager → {objectLabel} → Buttons, Links, and Actions</b></a>, click <b>New Action</b>:</p>
+                    <dl class="lvt-specs">
+                        <dt>Action type</dt><dd>Lightning Web Component</dd>
+                        <dt>Lightning Web Component</dt><dd><b><code>c:lvtUpdatePhoto</code></b> (this must be exact)</dd>
+                        <dt>Label</dt><dd>Update Photo</dd>
+                        <dt>Name</dt><dd><code>Update_Photo</code></dd>
+                    </dl>
+                </div>
+            </lightning-card>
+
+            <lightning-card title="5. Put it on the page and in list views">
+                <div class="slds-p-horizontal_medium">
+                    <ul class="slds-list_dotted">
+                        <li><b>Button:</b> add <b>Update Photo</b> to the page layout's <b>Mobile &amp; Lightning
+                            Actions</b> section. If the Lightning record page uses Dynamic Actions, add it there instead.</li>
+                        <li><b>Record page (optional):</b> add the <b>{thumbFieldLabel}</b> field to the layout so the photo shows on the record.</li>
+                        <li><b>List views:</b> open a list view, choose <b>Select Fields to Display</b>, and add <b>{thumbFieldLabel}</b>.</li>
+                        <li><b>Access:</b> assign the <b>List View Thumbnails User</b> permission set to everyone who uses the
+                            button. It gives access to the button's Apex class.</li>
+                    </ul>
+                </div>
+            </lightning-card>
+        </template>
+
+        <!-- How it works -->
+        <lightning-card title="How it works">
+            <div class="slds-p-horizontal_medium">
+                <ul class="slds-list_dotted">
+                    <li><b>The photo is always chosen on purpose.</b> Users pick one of the image files already attached
+                        to the record, or upload a new one, with the Update Photo button. Other files attached to the
+                        record never become the photo by themselves.</li>
+                    <li><b>New versions update the photo.</b> If someone uploads a new version of the file that is the
+                        record's photo (Upload New Version on the file), the photo switches to the new version
+                        automatically. This also happens when the person uploading can edit the file but not the record.</li>
+                    <li><b>Several photos per record.</b> Each extra photo (Back, Label...) is its own pair of fields.
+                        The Update Photo button finds them by name and shows a tab for each. Several photos can use the
+                        same file: the button shows which photo already uses an image, and a new version of that file
+                        updates every photo that uses it.</li>
+                    <li><b>Removing the photo doesn't delete anything.</b> The file stays in the record's Files.</li>
+                    <li><b>Deleting a photo's file, or removing it from the record, doesn't clear the photo.</b> The
+                        thumbnail shows as broken until someone opens Update Photo, which explains what happened and
+                        offers to choose another photo or remove it.</li>
+                    <li><b>Thumbnails can take a few seconds.</b> Salesforce creates the small preview image shortly after
+                        an upload. The Update Photo window shows a new upload right away, but the Thumbnail field on the
+                        record and in list views may briefly show a broken image. Refresh the page after a moment.</li>
+                    <li><b>Supported images:</b> JPG, PNG, GIF and WebP.</li>
+                    <li><b>Lightning and mobile only for changing photos.</b> The Update Photo button works in Lightning
+                        Experience and the Salesforce mobile app. Users in Salesforce Classic see the thumbnails, but can't
+                        change photos there.</li>
+                </ul>
+            </div>
+        </lightning-card>
+    </div>
+</template>

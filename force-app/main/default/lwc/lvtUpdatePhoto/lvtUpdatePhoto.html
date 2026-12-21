@@ -1,0 +1,105 @@
+<template>
+    <lightning-quick-action-panel header="Update Photo">
+
+        <template lwc:if={loading}>
+            <div class="lvt-loading"><lightning-spinner alternative-text="Loading" size="small"></lightning-spinner></div>
+        </template>
+
+        <template lwc:elseif={notReady}>
+            <div class="slds-box slds-theme_warning">
+                List View Thumbnails isn't set up on {objectLabel} yet. An admin can set it up from the
+                List View Thumbnails Builder tab.
+            </div>
+        </template>
+
+        <template lwc:else>
+            <!-- Only shown when the record has more than one photo -->
+            <template lwc:if={hasSeveralSlots}>
+                <div class="lvt-slots" role="tablist" aria-label="Which photo">
+                    <template for:each={slotTabs} for:item="slot">
+                        <button key={slot.fieldApiName} class={slot.cssClass} role="tab" aria-selected={slot.selected}
+                                data-field={slot.fieldApiName} onclick={handleSlot}>
+                            {slot.label}<template lwc:if={slot.changed}><span class="lvt-dot" title="Changed, not saved yet"> •</span></template><template lwc:elseif={slot.needsAttention}><lightning-icon class="lvt-tab-warning" icon-name="utility:warning" size="xx-small" variant="warning" alternative-text="Needs attention" title="This photo's file can't be found"></lightning-icon></template>
+                        </button>
+                    </template>
+                </div>
+            </template>
+
+            <template lwc:if={readOnly}>
+                <p class="lvt-note slds-m-bottom_small">You can see this photo, but you don't have permission to change it.</p>
+            </template>
+
+            <div class="lvt-current">
+                <div class="lvt-frame">
+                    <template lwc:if={problem}>
+                        <span class="lvt-empty">File not available</span>
+                    </template>
+                    <template lwc:elseif={previewBroken}>
+                        <span class="lvt-empty">Preview not ready yet</span>
+                    </template>
+                    <template lwc:elseif={previewUrl}>
+                        <img src={previewUrl} alt="Selected photo" data-id={selection} onerror={handleImageError}/>
+                    </template>
+                    <template lwc:else>
+                        <span class="lvt-empty">No photo</span>
+                    </template>
+                </div>
+                <div class="lvt-current-text">
+                    <p class="slds-text-title_bold">{previewLabel}</p>
+                    <template lwc:if={problem}>
+                        <p class="lvt-problem">{problem}</p>
+                    </template>
+                    <template lwc:elseif={previewUrl}>
+                        <p class="lvt-note">Uploading a new version of this file will update the photo.</p>
+                    </template>
+                </div>
+            </div>
+
+            <template lwc:if={canEdit}>
+                <h3 class="slds-text-heading_small slds-m-top_medium slds-m-bottom_x-small">This record's images</h3>
+                <template lwc:if={hasImages}>
+                    <ul class="lvt-grid">
+                        <template for:each={imageTiles} for:item="img">
+                            <li key={img.versionId}>
+                                <button class={img.cssClass} data-id={img.versionId} onclick={handlePick}
+                                        aria-pressed={img.pressed} title={img.title}>
+                                    <template lwc:if={img.broken}>
+                                        <span class="lvt-tile-pending">Preview not ready yet</span>
+                                    </template>
+                                    <template lwc:else>
+                                        <img src={img.url} alt="" data-id={img.versionId} onerror={handleImageError}/>
+                                    </template>
+                                    <span class="lvt-tile-title">{img.title}</span>
+                                    <template lwc:if={img.usedBy}>
+                                        <span class="lvt-tile-used">{img.usedBy}</span>
+                                    </template>
+                                </button>
+                            </li>
+                        </template>
+                    </ul>
+                </template>
+                <template lwc:else>
+                    <p class="lvt-note">No images are attached to this record yet. Upload one below.</p>
+                </template>
+
+                <div class="slds-m-top_medium">
+                    <lightning-file-upload label="Upload a new photo" name="lvtPhotoUpload"
+                                           accept={acceptedFormats} record-id={recordId}
+                                           onuploadfinished={handleUpload}></lightning-file-upload>
+                </div>
+            </template>
+        </template>
+
+        <div slot="footer">
+            <template lwc:if={canRemove}>
+                <lightning-button class="slds-float_left" variant="destructive-text" label="Remove photo"
+                                  onclick={handleRemove}></lightning-button>
+            </template>
+            <lightning-button label="Cancel" onclick={close}></lightning-button>
+            <template lwc:if={anyEditable}>
+                <lightning-button class="slds-m-left_x-small" variant="brand" label="Save"
+                                  onclick={handleSave} disabled={saveDisabled}></lightning-button>
+            </template>
+        </div>
+    </lightning-quick-action-panel>
+</template>
